@@ -1,8 +1,8 @@
 # CodeThreat Security Scan for GitLab CI/CD
 
-A GitLab CI/CD extension that integrates [CodeThreat](https://codethreat.com) application security scanning into your GitLab pipelines. Performs SAST, SCA, Secrets detection, and Infrastructure-as-Code (IaC) analysis.
+Integrate [CodeThreat](https://codethreat.com) application security scanning into your GitLab CI/CD pipelines. Performs SAST, SCA, Secrets detection, and Infrastructure-as-Code (IaC) analysis.
 
-Docker image hosted on GitHub Container Registry (`ghcr.io`). Can be used as a GitLab CI/CD Component or directly via Docker image.
+Available as a Docker image on [GitHub Container Registry](https://github.com/CodeThreat/codethreat-appsec-gitlab-extension/pkgs/container/codethreat-appsec-gitlab-extension).
 
 ## Quick Start
 
@@ -12,12 +12,12 @@ In your GitLab project, go to **Settings > CI/CD > Variables** and add:
 
 | Variable | Description | Masked |
 |---|---|---|
-| `CT_API_KEY` | Your CodeThreat API key | Yes |
-| `CT_SERVER_URL` | CodeThreat server URL (e.g., `https://api.codethreat.com`) | No |
+| `CODETHREAT_API_KEY` | Your CodeThreat API key | Yes |
+| `CODETHREAT_SERVER_URL` | CodeThreat server URL (e.g., `https://api.codethreat.com`) | No |
 
 ### 2. Add to Your Pipeline
 
-Add the following to your `.gitlab-ci.yml`:
+Add the following job to your `.gitlab-ci.yml`:
 
 ```yaml
 codethreat-scan:
@@ -40,18 +40,7 @@ codethreat-scan:
     when: always
 ```
 
-That's it! The extension will automatically detect your repository URL and branch from the GitLab CI/CD environment.
-
-### 3. Using as a CI/CD Component (GitLab Catalog)
-
-If the project is published to the GitLab CI/CD Catalog, you can also use:
-
-```yaml
-include:
-  - component: $CI_SERVER_FQDN/codethreat/codethreat-appsec-gitlab-extension/codethreat-scan@1.0.0
-    inputs:
-      organization_slug: "your-org-slug"
-```
+The repository URL and branch are automatically detected from GitLab's predefined CI/CD variables (`CI_REPOSITORY_URL`, `CI_COMMIT_REF_NAME`).
 
 ## Usage Examples
 
@@ -189,6 +178,8 @@ notify:
 
 ## Configuration Variables
 
+Set these as environment variables in your `.gitlab-ci.yml` job under `variables:`.
+
 | Variable | Default | Description |
 |---|---|---|
 | `CT_API_KEY` | **(required)** | CodeThreat API key |
@@ -211,7 +202,7 @@ notify:
 
 ## Output Variables
 
-The following variables are available to downstream jobs via the `codethreat.env` dotenv artifact:
+Available to downstream jobs via the `codethreat.env` dotenv artifact:
 
 | Variable | Description |
 |---|---|

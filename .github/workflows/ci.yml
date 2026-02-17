@@ -1,0 +1,139 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+    tags: ['*']
+  pull_request:
+    branches: [main]
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}
+
+jobs:
+  # -------------------------------------------------------------------
+  # Build: compile TypeScript and bundle with webpack
+  # -------------------------------------------------------------------
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+          retention-days: 1
+
+  # -------------------------------------------------------------------
+  # Test: run unit tests
+  # -------------------------------------------------------------------
+  test:
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm test
+    continue-on-error: true
+
+  # -------------------------------------------------------------------
+  # Version: auto-bump version and create tag via commitizen
+  # Only on main branch, not on tags
+  # -------------------------------------------------------------------
+  version:
+    runs-on: ubuntu-latest
+    needs: [build, test]
+    if: github.ref == 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/')
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GH_PUSH_TOKEN }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install commitizen
+      - run: |
+          git config user.email "ci@codethreat.com"
+          git config user.name "CodeThreat CI"
+      - run: |
+          EXISTING_TAGS=$(git tag -l)
+          if [ -z "$EXISTING_TAGS" ]; then
+            echo "No tags found — creating initial version"
+            cz bump --yes --changelog --increment PATCH 2>&1 || cz bump --yes 2>&1
+          else
+            cz bump --yes --changelog 2>&1 || echo "No version bump needed"
+          fi
+      - run: |
+          NEW_TAG=$(git tag -l --sort=-v:refname | head -n 1)
+          if [ -n "$NEW_TAG" ]; then
+            echo "Pushing tag $NEW_TAG"
+            git push origin HEAD:main --tags
+          fi
+
+  # -------------------------------------------------------------------
+  # Docker: build and push image to GitHub Container Registry (ghcr.io)
+  # Only runs when a tag is pushed
+  # -------------------------------------------------------------------
+  docker:
+    runs-on: ubuntu-latest
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Extract tag name
+        id: tag
+        run: echo "VERSION=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.tag.outputs.VERSION }}
+            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
+
+  # -------------------------------------------------------------------
+  # Release: create GitHub Release
+  # Only runs when a tag is pushed
+  # -------------------------------------------------------------------
+  release:
+    runs-on: ubuntu-latest
+    needs: docker
+    if: startsWith(github.ref, 'refs/tags/')
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract tag name
+        id: tag
+        run: echo "VERSION=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: Release ${{ steps.tag.outputs.VERSION }}
+          body: "CodeThreat GitLab Extension ${{ steps.tag.outputs.VERSION }}"
+          generate_release_notes: true

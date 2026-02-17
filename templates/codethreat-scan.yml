@@ -1,0 +1,90 @@
+spec:
+  inputs:
+    stage:
+      default: test
+      description: 'The pipeline stage to run the scan in'
+    organization_slug:
+      description: 'CodeThreat organization slug (required)'
+    server_url:
+      default: ''
+      description: 'CodeThreat server URL. Can also be set via CT_SERVER_URL CI/CD variable'
+    repository_url:
+      default: ''
+      description: 'Repository URL override. Auto-detected from CI_REPOSITORY_URL if empty'
+    branch:
+      default: ''
+      description: 'Branch override. Auto-detected from CI_COMMIT_REF_NAME if empty'
+    wait_for_completion:
+      default: 'true'
+      description: 'Wait for the scan to complete before continuing (true/false)'
+    output_format:
+      default: 'json'
+      description: 'Results output format (json, sarif, csv, xml, junit)'
+    output_file:
+      default: 'codethreat-results.json'
+      description: 'Path to save the results file'
+    max_critical:
+      default: '-1'
+      description: 'Max critical vulnerabilities before failing (-1 = disabled)'
+    max_high:
+      default: '-1'
+      description: 'Max high severity vulnerabilities before failing (-1 = disabled)'
+    max_medium:
+      default: '-1'
+      description: 'Max medium severity vulnerabilities before failing (-1 = disabled)'
+    max_low:
+      default: '-1'
+      description: 'Max low severity vulnerabilities before failing (-1 = disabled)'
+    max_violations:
+      default: '0'
+      description: 'Max total violations before failing (0 = disabled)'
+    enable_sca_for_fail_condition:
+      default: 'true'
+      description: 'Include SCA violations in threshold checks (true/false)'
+    enable_secrets_for_fail_condition:
+      default: 'true'
+      description: 'Include Secrets violations in threshold checks (true/false)'
+    enable_infrastructure_for_fail_condition:
+      default: 'true'
+      description: 'Include Infrastructure (IaC) violations in threshold checks (true/false)'
+    verbose:
+      default: 'false'
+      description: 'Enable verbose logging (true/false)'
+    image:
+      default: 'ghcr.io/codethreat/codethreat-appsec-gitlab-extension:latest'
+      description: 'Docker image for the scanner. Override to use a self-hosted registry'
+---
+
+codethreat-security-scan:
+  stage: $[[ inputs.stage ]]
+  image:
+    name: $[[ inputs.image ]]
+    entrypoint: [""]
+  variables:
+    CT_ORGANIZATION_SLUG: $[[ inputs.organization_slug ]]
+    CT_SERVER_URL: $[[ inputs.server_url ]]
+    CT_REPOSITORY_URL: $[[ inputs.repository_url ]]
+    CT_BRANCH: $[[ inputs.branch ]]
+    CT_WAIT_FOR_COMPLETION: $[[ inputs.wait_for_completion ]]
+    CT_OUTPUT_FORMAT: $[[ inputs.output_format ]]
+    CT_OUTPUT_FILE: $[[ inputs.output_file ]]
+    CT_MAX_CRITICAL: $[[ inputs.max_critical ]]
+    CT_MAX_HIGH: $[[ inputs.max_high ]]
+    CT_MAX_MEDIUM: $[[ inputs.max_medium ]]
+    CT_MAX_LOW: $[[ inputs.max_low ]]
+    CT_MAX_VIOLATIONS: $[[ inputs.max_violations ]]
+    CT_ENABLE_SCA_FOR_FAIL_CONDITION: $[[ inputs.enable_sca_for_fail_condition ]]
+    CT_ENABLE_SECRETS_FOR_FAIL_CONDITION: $[[ inputs.enable_secrets_for_fail_condition ]]
+    CT_ENABLE_INFRASTRUCTURE_FOR_FAIL_CONDITION: $[[ inputs.enable_infrastructure_for_fail_condition ]]
+    CT_VERBOSE: $[[ inputs.verbose ]]
+  script:
+    - node /opt/codethreat/index.js
+  artifacts:
+    paths:
+      - $[[ inputs.output_file ]]
+      - codethreat.env
+    reports:
+      dotenv: codethreat.env
+    when: always
+    expire_in: 30 days
+  allow_failure: false

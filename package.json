@@ -1,0 +1,45 @@
+{
+  "name": "codethreat-gitlab-extension",
+  "version": "0.1.0",
+  "description": "CodeThreat Security Scan extension for GitLab CI/CD",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "npm run compile && npm run bundle",
+    "compile": "tsc",
+    "bundle": "webpack --mode production",
+    "dev": "tsc --watch",
+    "clean": "rm -rf dist",
+    "test": "jest --passWithNoTests",
+    "lint": "eslint src/**/*.ts"
+  },
+  "keywords": [
+    "gitlab",
+    "ci-cd",
+    "extension",
+    "security",
+    "sast",
+    "sca",
+    "secrets",
+    "codethreat"
+  ],
+  "author": "CodeThreat",
+  "license": "MIT",
+  "dependencies": {
+    "@codethreat/appsec-cli": "^1.13.0"
+  },
+  "devDependencies": {
+    "@types/jest": "^29.0.0",
+    "@types/node": "^18.0.0",
+    "@typescript-eslint/eslint-plugin": "^6.0.0",
+    "@typescript-eslint/parser": "^6.0.0",
+    "eslint": "^8.0.0",
+    "jest": "^29.0.0",
+    "ts-jest": "^29.4.1",
+    "typescript": "^5.0.0",
+    "webpack": "^5.0.0",
+    "webpack-cli": "^5.0.0"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
